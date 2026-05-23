@@ -81,6 +81,14 @@ export default function Home() {
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-gray-200 dark:border-white/5 bg-white/80 dark:bg-[#0a0a0f]/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 sm:h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
+            <a
+              href="https://mr-portfolio-developer.netlify.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-500/15 text-sm font-bold text-blue-600 dark:text-blue-400 transition-colors hover:bg-blue-200 dark:hover:bg-blue-500/25"
+            >
+              MR
+            </a>
             <Dumbbell className="h-5 w-5 sm:h-6 sm:w-6 text-blue-500" />
             <span className="text-base sm:text-lg font-bold tracking-tight">
               iWeekly Split
@@ -400,9 +408,19 @@ export default function Home() {
             <Dumbbell className="h-4 w-4 text-blue-500" />
             <span className="font-semibold text-gray-900 dark:text-white">iWeekly Split</span>
           </div>
-          <p className="mt-2">
-            Built for serious athletes. Train hard. Recover harder.
-          </p>
+          <div className="mt-4 flex items-center justify-center gap-3">
+            <a
+              href="https://mr-portfolio-developer.netlify.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-blue-500 transition-colors"
+            >
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-500/15 text-sm font-bold text-blue-600 dark:text-blue-400">
+                MR
+              </span>
+              <span className="text-base font-semibold text-gray-700 dark:text-gray-300 hover:text-blue-500 dark:hover:text-blue-400 transition-colors">Rashed</span>
+            </a>
+          </div>
         </div>
       </footer>
     </div>
