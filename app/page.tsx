@@ -31,31 +31,36 @@ const intensityColors: Record<string, string> = {
 
 export default function Home() {
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
+  const [isZoomed, setIsZoomed] = useState(false);
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#0a0a0f] text-gray-900 dark:text-white overflow-x-hidden">
       {/* Exercise Modal */}
       {selectedExercise && (
         <div
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 dark:bg-black/80 backdrop-blur-sm p-0 sm:p-4"
-          onClick={() => setSelectedExercise(null)}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 dark:bg-black/80 backdrop-blur-sm p-4"
+          onClick={() => { setSelectedExercise(null); setIsZoomed(false); }}
         >
           <div
-            className="relative w-full max-w-2xl rounded-t-3xl sm:rounded-3xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#111118] overflow-hidden max-h-[90vh] overflow-y-auto"
+            className="relative w-full max-w-2xl rounded-3xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#111118] overflow-hidden max-h-[85vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <button
-              onClick={() => setSelectedExercise(null)}
+              onClick={() => { setSelectedExercise(null); setIsZoomed(false); }}
               className="absolute top-4 right-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 dark:bg-black/60 text-gray-900 dark:text-white backdrop-blur-sm transition hover:bg-gray-300 dark:hover:bg-white/20"
             >
               <X className="h-4 w-4" />
             </button>
-            <div className="relative aspect-[4/3] w-full bg-gray-100 dark:bg-white/5">
+            <div
+              className={`relative w-full bg-gray-100 dark:bg-white/5 cursor-zoom-in transition-all duration-300 ${isZoomed ? "aspect-auto min-h-[60vh] cursor-zoom-out" : "aspect-[4/3]"}`}
+              onClick={() => setIsZoomed(!isZoomed)}
+            >
               <Image
                 src={exerciseImages[selectedExercise.name]?.src || selectedExercise.image || ""}
                 alt={exerciseImages[selectedExercise.name]?.alt || selectedExercise.name}
                 fill
-                className="object-contain p-4"
+                sizes="(max-width: 672px) 100vw, 672px"
+                className={`object-contain p-4 transition-transform duration-300 ${isZoomed ? "scale-150" : "scale-100"}`}
               />
             </div>
             <div className="p-6">
@@ -151,6 +156,7 @@ export default function Home() {
                   src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600&q=80"
                   alt="Gym workout"
                   fill
+                  sizes="(max-width: 1024px) 0px, 50vw"
                   className="object-cover"
                   priority
                 />
@@ -186,34 +192,42 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
             {workoutDays.map((day) => (
               <div
                 key={day.id}
-                className="group relative overflow-hidden rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] p-4 transition-all hover:border-blue-500/30 hover:bg-gray-100 dark:hover:bg-white/[0.04] hover:shadow-lg hover:shadow-blue-500/5"
+                className="group relative overflow-hidden rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-4 sm:p-5 transition-all duration-300 hover:border-blue-500/40 hover:bg-blue-50 dark:hover:bg-blue-500/[0.06] hover:shadow-xl hover:shadow-blue-500/10 hover:-translate-y-1"
               >
-                <div className="mb-2 text-xs font-medium text-gray-500">
-                  Day {day.day}
+                <div className="flex items-center justify-between mb-3">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-500/15 text-xs font-bold text-blue-600 dark:text-blue-400">
+                    {day.day}
+                  </span>
+                  <Dumbbell className="h-3.5 w-3.5 text-gray-300 dark:text-white/20 transition-colors group-hover:text-blue-500 dark:group-hover:text-blue-400" />
                 </div>
-                <div className="text-sm font-semibold leading-tight">
+                <div className="text-sm font-bold leading-tight text-gray-900 dark:text-white">
                   {day.label}
                 </div>
-                <div className="mt-2 text-xs text-gray-500">
+                <div className="mt-2 flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500">
+                  <Target className="h-3 w-3" />
                   {day.exercises.length} exercises
                 </div>
-                <div className="absolute -bottom-4 -right-4 h-16 w-16 rounded-full bg-blue-500/5 transition-all group-hover:bg-blue-500/10" />
+                <div className="absolute -bottom-6 -right-6 h-20 w-20 rounded-full bg-blue-500/0 transition-all duration-300 group-hover:bg-blue-500/10" />
               </div>
             ))}
             {/* Rest Day */}
-            <div className="group relative overflow-hidden rounded-2xl border border-blue-300 dark:border-blue-500/20 bg-blue-50 dark:bg-blue-500/[0.03] p-4 transition-all hover:border-blue-400 dark:hover:border-blue-500/40 hover:bg-blue-100 dark:hover:bg-blue-500/[0.06]">
-              <div className="mb-2 text-xs font-medium text-gray-500">
-                Day 7
+            <div className="group relative overflow-hidden rounded-2xl border-2 border-dashed border-blue-300 dark:border-blue-500/30 bg-blue-50/50 dark:bg-blue-500/[0.04] p-4 sm:p-5 transition-all duration-300 hover:border-blue-400 dark:hover:border-blue-400/50 hover:bg-blue-100/50 dark:hover:bg-blue-500/[0.08] hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-blue-200 dark:bg-blue-500/20 text-xs font-bold text-blue-600 dark:text-blue-300">
+                  7
+                </span>
+                <Moon className="h-3.5 w-3.5 text-blue-400 dark:text-blue-400/60" />
               </div>
-              <div className="text-sm font-semibold leading-tight text-blue-600 dark:text-blue-300">
+              <div className="text-sm font-bold leading-tight text-blue-600 dark:text-blue-300">
                 Rest Day
               </div>
-              <div className="mt-2 text-xs text-gray-500">Recovery</div>
-              <div className="absolute -bottom-4 -right-4 h-16 w-16 rounded-full bg-blue-500/10 transition-all group-hover:bg-blue-500/15" />
+              <div className="mt-2 text-xs text-blue-400/80 dark:text-blue-400/50">
+                Recovery
+              </div>
             </div>
           </div>
         </div>
@@ -255,6 +269,7 @@ export default function Home() {
                         src={day.image}
                         alt={day.label}
                         fill
+                        sizes="(max-width: 1024px) 100vw, 40vw"
                         className="object-cover"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
@@ -302,6 +317,7 @@ export default function Home() {
                             src={exerciseImages[exercise.name]?.src || exercise.image || ""}
                             alt={exerciseImages[exercise.name]?.alt || exercise.name}
                             fill
+                            sizes="48px"
                             className="object-contain p-1"
                           />
                         </div>
