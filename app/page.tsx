@@ -8,17 +8,16 @@ import {
   Target,
   Calendar,
   Moon,
-  ChevronRight,
   Zap,
   Trophy,
   Timer,
   X,
 } from "lucide-react";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { workoutDays, type Exercise } from "@/lib/workout-data";
+import { getWorkout, shiftWeekday, weekOrder, workoutDays } from "@/lib/workout-data";
+import { useHorizontalSwipe } from "@/lib/use-horizontal-swipe";
+import { MobileApp } from "@/components/mobile-app";
 import { exerciseImages } from "@/lib/exercise-images";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -30,37 +29,102 @@ const intensityColors: Record<string, string> = {
 };
 
 export default function Home() {
-  const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
+  const [exerciseIndex, setExerciseIndex] = useState<number | null>(null);
+  const [slideFrom, setSlideFrom] = useState<"left" | "right">("right");
   const [isZoomed, setIsZoomed] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<(typeof weekOrder)[number]>("Mon");
+
+  const selectedWorkout = getWorkout(selectedDay);
+  const exercises = selectedWorkout?.exercises ?? [];
+  const selectedExercise = exerciseIndex == null ? null : exercises[exerciseIndex] ?? null;
+  const canSwipeExerciseLeft = exerciseIndex != null && exerciseIndex < exercises.length - 1;
+  const canSwipeExerciseRight = exerciseIndex != null && exerciseIndex > 0;
+  const previousDay = shiftWeekday(selectedDay, -1);
+  const nextDay = shiftWeekday(selectedDay, 1);
+
+  function shiftExercise(direction: -1 | 1) {
+    if (exerciseIndex == null) return;
+    const next = exerciseIndex + direction;
+    if (next < 0 || next >= exercises.length) return;
+    setIsZoomed(false);
+    setSlideFrom(direction === 1 ? "right" : "left");
+    setExerciseIndex(next);
+  }
+
+  function selectDay(weekday: (typeof weekOrder)[number]) {
+    const current = weekOrder.indexOf(selectedDay);
+    const next = weekOrder.indexOf(weekday);
+    setSlideFrom(next >= current ? "right" : "left");
+    setSelectedDay(weekday);
+    setExerciseIndex(null);
+    setIsZoomed(false);
+  }
+
+  function shiftDay(direction: -1 | 1) {
+    const next = shiftWeekday(selectedDay, direction);
+    if (!next) return;
+    setSlideFrom(direction === 1 ? "right" : "left");
+    setSelectedDay(next);
+    setExerciseIndex(null);
+    setIsZoomed(false);
+  }
+
+  const exerciseSwipe = useHorizontalSwipe({
+    canSwipeLeft: canSwipeExerciseLeft,
+    canSwipeRight: canSwipeExerciseRight,
+    onSwipeLeft: () => shiftExercise(1),
+    onSwipeRight: () => shiftExercise(-1),
+  });
+
+  const daySwipe = useHorizontalSwipe({
+    canSwipeLeft: nextDay != null,
+    canSwipeRight: previousDay != null,
+    onSwipeLeft: () => shiftDay(1),
+    onSwipeRight: () => shiftDay(-1),
+  });
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0a0a0f] text-gray-900 dark:text-white overflow-x-hidden">
+    <>
+    <MobileApp />
+    <div className="hidden min-h-screen overflow-x-hidden bg-white text-gray-900 md:block dark:bg-[#0a0a0f] dark:text-white">
       {/* Exercise Modal */}
       {selectedExercise && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 dark:bg-black/80 backdrop-blur-sm p-4"
-          onClick={() => { setSelectedExercise(null); setIsZoomed(false); }}
+          onClick={() => { setExerciseIndex(null); setIsZoomed(false); }}
         >
           <div
-            className="relative w-full max-w-2xl rounded-3xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#111118] overflow-hidden max-h-[85vh] overflow-y-auto"
+            className="relative w-full max-w-4xl rounded-3xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#111118] overflow-hidden max-h-[92vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <button
-              onClick={() => { setSelectedExercise(null); setIsZoomed(false); }}
+              onClick={() => { setExerciseIndex(null); setIsZoomed(false); }}
               className="absolute top-4 right-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 dark:bg-black/60 text-gray-900 dark:text-white backdrop-blur-sm transition hover:bg-gray-300 dark:hover:bg-white/20"
             >
               <X className="h-4 w-4" />
             </button>
             <div
-              className={`relative w-full bg-gray-100 dark:bg-white/5 cursor-zoom-in transition-all duration-300 ${isZoomed ? "aspect-auto min-h-[60vh] cursor-zoom-out" : "aspect-[4/3]"}`}
+              {...exerciseSwipe.handlers}
+              className="touch-pan-y"
+              style={{
+                transform: `translateX(${exerciseSwipe.offset}px)`,
+                transition: exerciseSwipe.dragging ? "none" : "transform 200ms ease-out",
+              }}
+            >
+            <div
+              key={`${exerciseIndex}-${selectedExercise.name}`}
+              className={slideFrom === "left" ? "animate-in fade-in slide-in-from-left-8 duration-300 motion-reduce:animate-none" : "animate-in fade-in slide-in-from-right-8 duration-300 motion-reduce:animate-none"}
+            >
+            <div
+              className={`relative w-full bg-gray-100 dark:bg-white/5 cursor-zoom-in transition-all duration-300 ${isZoomed ? "aspect-auto min-h-[78vh] cursor-zoom-out" : "h-[68vh]"}`}
               onClick={() => setIsZoomed(!isZoomed)}
             >
               <Image
                 src={exerciseImages[selectedExercise.name]?.src || selectedExercise.image || ""}
                 alt={exerciseImages[selectedExercise.name]?.alt || selectedExercise.name}
                 fill
-                sizes="(max-width: 672px) 100vw, 672px"
-                className={`object-contain p-4 transition-transform duration-300 ${isZoomed ? "scale-150" : "scale-100"}`}
+                sizes="(max-width: 896px) 100vw, 896px"
+                className={`object-contain p-2 transition-transform duration-300 ${isZoomed ? "scale-125" : "scale-100"}`}
               />
             </div>
             <div className="p-6">
@@ -72,7 +136,12 @@ export default function Home() {
                 >
                   {selectedExercise.intensity}
                 </Badge>
+                <span className="ml-auto text-xs text-gray-400">
+                  {(exerciseIndex ?? 0) + 1} / {exercises.length}
+                </span>
               </div>
+            </div>
+            </div>
             </div>
           </div>
         </div>
@@ -146,7 +215,7 @@ export default function Home() {
                 </div>
                 <div className="flex items-center gap-2 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 px-3 py-1.5 sm:px-4 sm:py-2 backdrop-blur-sm">
                   <Moon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-500 dark:text-blue-400" />
-                  <span className="text-xs sm:text-sm font-medium">1 Rest Day</span>
+                  <span className="text-xs sm:text-sm font-medium">Friday Off Day</span>
                 </div>
                 <div className="flex items-center gap-2 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 px-3 py-1.5 sm:px-4 sm:py-2 backdrop-blur-sm">
                   <Target className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-500 dark:text-blue-400" />
@@ -196,188 +265,200 @@ export default function Home() {
               Weekly Overview
             </h2>
             <p className="mt-4 text-gray-500 dark:text-gray-400">
-              Your complete 7-day training schedule at a glance
+              Tap a day to see the full workout. Friday is your off day.
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
-            {workoutDays.map((day) => (
-              <div
-                key={day.id}
-                className="group relative overflow-hidden rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-4 sm:p-5 transition-all duration-300 hover:border-blue-500/40 hover:bg-blue-50 dark:hover:bg-blue-500/[0.06] hover:shadow-xl hover:shadow-blue-500/10 hover:-translate-y-1"
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-500/15 text-xs font-bold text-blue-600 dark:text-blue-400">
-                    {day.day}
-                  </span>
-                  <Dumbbell className="h-3.5 w-3.5 text-gray-300 dark:text-white/20 transition-colors group-hover:text-blue-500 dark:group-hover:text-blue-400" />
-                </div>
-                <div className="text-sm font-bold leading-tight text-gray-900 dark:text-white">
-                  {day.label}
-                </div>
-                <div className="mt-2 flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500">
-                  <Target className="h-3 w-3" />
-                  {day.exercises.length} exercises
-                </div>
-                <div className="absolute -bottom-6 -right-6 h-20 w-20 rounded-full bg-blue-500/0 transition-all duration-300 group-hover:bg-blue-500/10" />
-              </div>
-            ))}
-            {/* Rest Day */}
-            <div className="group relative overflow-hidden rounded-2xl border-2 border-dashed border-blue-300 dark:border-blue-500/30 bg-blue-50/50 dark:bg-blue-500/[0.04] p-4 sm:p-5 transition-all duration-300 hover:border-blue-400 dark:hover:border-blue-400/50 hover:bg-blue-100/50 dark:hover:bg-blue-500/[0.08] hover:-translate-y-1">
-              <div className="flex items-center justify-between mb-3">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-blue-200 dark:bg-blue-500/20 text-xs font-bold text-blue-600 dark:text-blue-300">
-                  7
-                </span>
-                <Moon className="h-3.5 w-3.5 text-blue-400 dark:text-blue-400/60" />
-              </div>
-              <div className="text-sm font-bold leading-tight text-blue-600 dark:text-blue-300">
-                Rest Day
-              </div>
-              <div className="mt-2 text-xs text-blue-400/80 dark:text-blue-400/50">
-                Recovery
-              </div>
-            </div>
+            {weekOrder.map((weekday) => {
+              const day = workoutDays.find((item) => item.weekday === weekday);
+              const isSelected = selectedDay === weekday;
+
+              if (!day) {
+                return (
+                  <button
+                    key={weekday}
+                    type="button"
+                    onClick={() => selectDay(weekday)}
+                    aria-pressed={isSelected}
+                    className={`group relative overflow-hidden rounded-2xl border-2 border-dashed p-4 text-left sm:p-5 transition-all duration-300 hover:-translate-y-1 ${
+                      isSelected
+                        ? "border-blue-500 bg-blue-100/80 dark:border-blue-400 dark:bg-blue-500/15"
+                        : "border-blue-300 dark:border-blue-500/30 bg-blue-50/50 dark:bg-blue-500/[0.04] hover:border-blue-400 dark:hover:border-blue-400/50 hover:bg-blue-100/50 dark:hover:bg-blue-500/[0.08]"
+                    }`}
+                  >
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg bg-blue-200 px-1.5 text-xs font-bold text-blue-600 dark:bg-blue-500/20 dark:text-blue-300">
+                        {weekday}
+                      </span>
+                      <Moon className="h-3.5 w-3.5 text-blue-400 dark:text-blue-400/60" />
+                    </div>
+                    <div className="text-sm font-bold leading-tight text-blue-600 dark:text-blue-300">
+                      Off Day
+                    </div>
+                    <div className="mt-2 text-xs text-blue-400/80 dark:text-blue-400/50">
+                      Rest
+                    </div>
+                  </button>
+                );
+              }
+
+              return (
+                <button
+                  key={day.id}
+                  type="button"
+                  onClick={() => selectDay(weekday)}
+                  aria-pressed={isSelected}
+                  className={`group relative overflow-hidden rounded-2xl border p-4 text-left sm:p-5 transition-all duration-300 hover:-translate-y-1 ${
+                    isSelected
+                      ? "border-blue-500 bg-blue-50 shadow-xl shadow-blue-500/10 dark:border-blue-400 dark:bg-blue-500/10"
+                      : "border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] hover:border-blue-500/40 hover:bg-blue-50 dark:hover:bg-blue-500/[0.06] hover:shadow-xl hover:shadow-blue-500/10"
+                  }`}
+                >
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg bg-blue-100 px-1.5 text-xs font-bold text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+                      {day.weekday}
+                    </span>
+                    <Dumbbell className="h-3.5 w-3.5 text-gray-300 transition-colors dark:text-white/20 group-hover:text-blue-500 dark:group-hover:text-blue-400" />
+                  </div>
+                  <div className="text-sm font-bold leading-tight text-gray-900 dark:text-white">
+                    {day.label}
+                  </div>
+                  <div className="mt-2 flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500">
+                    <Target className="h-3 w-3" />
+                    {day.exercises.length} exercises
+                  </div>
+                  <div className="absolute -bottom-6 -right-6 h-20 w-20 rounded-full bg-blue-500/0 transition-all duration-300 group-hover:bg-blue-500/10" />
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Workout Tabs Section */}
-      <section id="workouts" className="relative py-12 sm:py-24">
+      <section id="workouts" className="relative pb-12 sm:pb-24">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 h-[600px] w-[600px] rounded-full bg-blue-200/30 dark:bg-blue-600/5 blur-[150px]" />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-8 sm:mb-16 text-center">
-            <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight uppercase sm:text-4xl">
-              Training Program
-            </h2>
-            <p className="mt-4 text-gray-500 dark:text-gray-400">
-              Select a workout day to see the full exercise breakdown
-            </p>
-          </div>
-
-          <Tabs defaultValue={0}>
-            <div className="mx-auto mb-6 sm:mb-10 max-w-4xl">
-              <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 gap-1 h-auto bg-blue-100 dark:bg-blue-950/40 p-1">
-                {workoutDays.map((day, index) => (
-                  <TabsTrigger key={day.id} value={index}>
-                    <span className="sm:hidden">Day {day.day}</span>
-                    <span className="hidden sm:inline">{day.label}</span>
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </div>
-
-            {workoutDays.map((day, index) => (
-              <TabsContent key={day.id} value={index}>
-                <div className="grid gap-6 sm:gap-8 lg:grid-cols-[1fr_1.5fr]">
-                  {/* Workout Image & Description */}
-                  <div className="space-y-6">
-                    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-gray-200 dark:border-white/10">
-                      <Image
-                        src={day.image}
-                        alt={day.label}
-                        fill
-                        sizes="(max-width: 1024px) 100vw, 40vw"
-                        className="object-cover"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-                      <div className="absolute bottom-4 left-4 right-4">
-                        <Badge className="mb-2 bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                          Day {day.day}
-                        </Badge>
-                        <h3 className="text-xl font-bold">{day.label}</h3>
+          <div
+            key={selectedDay}
+            {...daySwipe.handlers}
+            className={`touch-pan-y animate-in fade-in duration-300 motion-reduce:animate-none ${
+              slideFrom === "left" ? "slide-in-from-left-8" : "slide-in-from-right-8"
+            }`}
+            style={{
+              transform: `translateX(${daySwipe.offset}px)`,
+              transition: daySwipe.dragging ? "none" : "transform 200ms ease-out",
+            }}
+          >
+          {selectedWorkout ? (
+            <div className="grid gap-6 sm:gap-8 lg:grid-cols-[1fr_1.5fr]">
+              <div className="space-y-6">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-gray-200 dark:border-white/10">
+                  <Image
+                    src={selectedWorkout.image}
+                    alt={selectedWorkout.label}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 40vw"
+                    className="object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                  <div className="absolute bottom-4 left-4 right-4">
+                    <Badge className="mb-2 border border-blue-500/30 bg-blue-500/20 text-blue-300">
+                      {selectedWorkout.weekday}
+                    </Badge>
+                    <h3 className="text-xl font-bold">{selectedWorkout.label}</h3>
+                  </div>
+                </div>
+                <Card className="border-gray-200 bg-gray-50 backdrop-blur-sm dark:border-white/10 dark:bg-white/[0.02]">
+                  <CardHeader>
+                    <CardTitle className="text-base text-gray-900 dark:text-white">
+                      Workout Focus
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm leading-relaxed text-gray-500 dark:text-gray-400">
+                      {selectedWorkout.description}
+                    </p>
+                    <div className="mt-4 flex items-center gap-4 text-xs text-gray-500">
+                      <div className="flex items-center gap-1">
+                        <Timer className="h-3.5 w-3.5" />
+                        ~60 min
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Dumbbell className="h-3.5 w-3.5" />
+                        {selectedWorkout.exercises.length} exercises
                       </div>
                     </div>
-                    <Card className="border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] backdrop-blur-sm">
-                      <CardHeader>
-                        <CardTitle className="text-base text-gray-900 dark:text-white">
-                          Workout Focus
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <p className="text-sm leading-relaxed text-gray-500 dark:text-gray-400">
-                          {day.description}
-                        </p>
-                        <div className="mt-4 flex items-center gap-4 text-xs text-gray-500">
-                          <div className="flex items-center gap-1">
-                            <Timer className="h-3.5 w-3.5" />
-                            ~60 min
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Dumbbell className="h-3.5 w-3.5" />
-                            {day.exercises.length} exercises
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </div>
+                  </CardContent>
+                </Card>
+              </div>
 
-                  {/* Exercises List */}
-                  <div className="space-y-2 sm:space-y-3">
-                    {day.exercises.map((exercise, i) => (
+              <div className="space-y-2 sm:space-y-3">
+                    {selectedWorkout.exercises.map((exercise, i) => (
                       <div
                         key={i}
-                        onClick={() => setSelectedExercise(exercise)}
-                        className="group flex cursor-pointer items-center gap-3 sm:gap-4 rounded-xl sm:rounded-2xl border border-gray-200 dark:border-white/5 bg-gray-50 dark:bg-white/[0.02] p-3 sm:p-4 transition-all hover:border-gray-300 dark:hover:border-white/10 hover:bg-gray-100 dark:hover:bg-white/[0.04] active:scale-[0.98]"
+                        onClick={() => {
+                          setSlideFrom("right");
+                          setExerciseIndex(i);
+                        }}
+                        style={{ animationDelay: `${i * 40}ms`, animationFillMode: "backwards" }}
+                        className="group flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 transition-all animate-in fade-in slide-in-from-bottom-2 duration-300 hover:border-gray-300 hover:bg-gray-100 motion-reduce:animate-none active:scale-[0.98] sm:gap-4 sm:rounded-2xl sm:p-4 dark:border-white/5 dark:bg-white/[0.02] dark:hover:border-white/10 dark:hover:bg-white/[0.04]"
                       >
-                        <div className="relative h-10 w-10 sm:h-12 sm:w-12 shrink-0 overflow-hidden rounded-lg sm:rounded-xl bg-gray-100 dark:bg-white/5">
-                          <Image
-                            src={exerciseImages[exercise.name]?.src || exercise.image || ""}
-                            alt={exerciseImages[exercise.name]?.alt || exercise.name}
-                            fill
-                            sizes="48px"
-                            className="object-contain p-1"
-                          />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h4 className="font-semibold text-sm sm:text-base text-gray-900 dark:text-white truncate">
-                            {exercise.name}
-                          </h4>
-                          <p className="mt-0.5 text-sm text-gray-500">
-                            {exercise.sets}
-                          </p>
-                        </div>
-                        <Badge
-                          className={`${intensityColors[exercise.intensity]} border text-xs shrink-0`}
-                        >
-                          {exercise.intensity}
-                        </Badge>
-                      </div>
-                    ))}
+                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-gray-100 sm:h-12 sm:w-12 sm:rounded-xl dark:bg-white/5">
+                      <Image
+                        src={exerciseImages[exercise.name]?.src || exercise.image || ""}
+                        alt={exerciseImages[exercise.name]?.alt || exercise.name}
+                        fill
+                        sizes="48px"
+                        className="object-contain p-1"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h4 className="truncate text-sm font-semibold text-gray-900 sm:text-base dark:text-white">
+                        {exercise.name}
+                      </h4>
+                      <p className="mt-0.5 text-sm text-gray-500">
+                        {exercise.sets}
+                      </p>
+                    </div>
+                    <Badge
+                      className={`${intensityColors[exercise.intensity]} shrink-0 border text-xs`}
+                    >
+                      {exercise.intensity}
+                    </Badge>
                   </div>
-                </div>
-              </TabsContent>
-            ))}
-          </Tabs>
-        </div>
-      </section>
-
-      {/* Rest Day Card */}
-      <section className="py-10 sm:py-16">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-blue-300 dark:border-blue-500/20 bg-blue-50/50 dark:bg-blue-950/20 p-6 sm:p-8 md:p-12">
-            <div className="absolute -top-20 -right-20 h-60 w-60 rounded-full bg-blue-500/10 blur-[80px]" />
-            <div className="relative z-10 text-center">
-              <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-100 dark:bg-blue-500/10 border border-blue-300 dark:border-blue-500/20">
-                <Moon className="h-8 w-8 text-blue-500 dark:text-blue-400" />
+                ))}
               </div>
-              <h3 className="font-heading text-xl sm:text-2xl font-bold uppercase">Day 7 — Rest & Recovery</h3>
-              <p className="mt-4 text-gray-500 dark:text-gray-400 max-w-md mx-auto leading-relaxed">
-                Your muscles grow during rest. Prioritize sleep, hydration,
-                stretching, and nutrition. Come back stronger tomorrow.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 px-4 py-2 text-sm">
-                  💤 8+ hours sleep
-                </div>
-                <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 px-4 py-2 text-sm">
-                  💧 Stay hydrated
-                </div>
-                <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 px-4 py-2 text-sm">
-                  🧘 Stretch & mobilize
+            </div>
+          ) : (
+            <div className="mx-auto max-w-3xl">
+              <div className="relative overflow-hidden rounded-2xl border border-blue-300 bg-blue-50/50 p-6 sm:rounded-3xl sm:p-8 md:p-12 dark:border-blue-500/20 dark:bg-blue-950/20">
+                <div className="absolute -top-20 -right-20 h-60 w-60 rounded-full bg-blue-500/10 blur-[80px]" />
+                <div className="relative z-10 text-center">
+                  <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-300 bg-blue-100 dark:border-blue-500/20 dark:bg-blue-500/10">
+                    <Moon className="h-8 w-8 text-blue-500 dark:text-blue-400" />
+                  </div>
+                  <h3 className="font-heading text-xl font-bold uppercase sm:text-2xl">Friday — Off Day</h3>
+                  <p className="mx-auto mt-4 max-w-md leading-relaxed text-gray-500 dark:text-gray-400">
+                    Your muscles grow during rest. Prioritize sleep, hydration,
+                    stretching, and nutrition. Come back stronger tomorrow.
+                  </p>
+                  <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                    <div className="rounded-xl border border-gray-200 bg-gray-100 px-4 py-2 text-sm dark:border-white/10 dark:bg-white/5">
+                      💤 8+ hours sleep
+                    </div>
+                    <div className="rounded-xl border border-gray-200 bg-gray-100 px-4 py-2 text-sm dark:border-white/10 dark:bg-white/5">
+                      💧 Stay hydrated
+                    </div>
+                    <div className="rounded-xl border border-gray-200 bg-gray-100 px-4 py-2 text-sm dark:border-white/10 dark:bg-white/5">
+                      🧘 Stretch & mobilize
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
+          )}
           </div>
         </div>
       </section>
@@ -424,5 +505,6 @@ export default function Home() {
         </div>
       </footer>
     </div>
+    </>
   );
 }

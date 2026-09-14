@@ -9,9 +9,31 @@ export interface WorkoutDay {
   id: string;
   label: string;
   day: number;
+  weekday: string;
   description: string;
   image: string;
   exercises: Exercise[];
+}
+
+export const weekOrder = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+export type Weekday = (typeof weekOrder)[number];
+export const offDay: Weekday = "Fri";
+
+const jsDayToWeekday: Weekday[] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+export function getTodayWeekday(date = new Date()): Weekday {
+  return jsDayToWeekday[date.getDay()];
+}
+
+export function getWorkout(weekday: Weekday) {
+  return workoutDays.find((day) => day.weekday === weekday);
+}
+
+export function shiftWeekday(weekday: Weekday, direction: -1 | 1): Weekday | null {
+  const index = weekOrder.indexOf(weekday);
+  const next = index + direction;
+  if (next < 0 || next >= weekOrder.length) return null;
+  return weekOrder[next];
 }
 
 export const workoutDays: WorkoutDay[] = [
@@ -19,6 +41,7 @@ export const workoutDays: WorkoutDay[] = [
     id: "chest-triceps",
     label: "Chest + Triceps",
     day: 1,
+    weekday: "Mon",
     description:
       "Push day focused on building chest mass and sculpting triceps with compound and isolation movements.",
     image:
@@ -46,6 +69,7 @@ export const workoutDays: WorkoutDay[] = [
     id: "back-biceps",
     label: "Back + Biceps",
     day: 2,
+    weekday: "Tue",
     description:
       "Pull day targeting back thickness and width with heavy rows and curls for bicep peaks.",
     image:
@@ -63,6 +87,7 @@ export const workoutDays: WorkoutDay[] = [
     id: "shoulders-abs",
     label: "Shoulders + Abs",
     day: 3,
+    weekday: "Wed",
     description:
       "Build cannonball delts and a solid core with overhead pressing and targeted ab work.",
     image:
@@ -86,6 +111,7 @@ export const workoutDays: WorkoutDay[] = [
     id: "legs",
     label: "Legs",
     day: 4,
+    weekday: "Thu",
     description:
       "Lower body powerhouse session. Squats, presses, and isolation work for quads, hamstrings, and calves.",
     image:
@@ -102,6 +128,7 @@ export const workoutDays: WorkoutDay[] = [
     id: "chest-back-heavy",
     label: "Chest + Back Heavy",
     day: 5,
+    weekday: "Sat",
     description:
       "Upper body power day pairing heavy chest and back movements for maximum strength gains.",
     image:
@@ -118,6 +145,7 @@ export const workoutDays: WorkoutDay[] = [
     id: "arms-abs",
     label: "Arms + Abs",
     day: 6,
+    weekday: "Sun",
     description:
       "Arm pump day with targeted bicep and tricep supersets, finished with core work.",
     image:
